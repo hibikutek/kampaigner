@@ -2,19 +2,40 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Navbar } from "@/components/Navbar";
 import { motion } from "framer-motion";
+import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const router = useRouter();
+    const supabase = createClient();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        // TODO: Implement Auth
-        setTimeout(() => setLoading(false), 2000);
+        setError(null);
+
+        const formData = new FormData(e.target as HTMLFormElement);
+        const email = formData.get("email") as string;
+        const password = formData.get("password") as string;
+
+        const { error } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+        });
+
+        if (error) {
+            setError(error.message);
+            setLoading(false);
+        } else {
+            router.push("/dashboard");
+            router.refresh();
+        }
     };
 
     return (
@@ -34,6 +55,11 @@ export default function LoginPage() {
                     </div>
 
                     <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+                        {error && (
+                            <div className="bg-red-500/10 border border-red-500/20 rounded-md p-3 text-sm text-red-400">
+                                {error}
+                            </div>
+                        )}
                         <div className="space-y-4">
                             <div>
                                 <label htmlFor="email" className="block text-sm font-medium text-white/70 mb-1">

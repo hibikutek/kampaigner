@@ -2,19 +2,48 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Navbar } from "@/components/Navbar";
 import { motion } from "framer-motion";
+import { createClient } from "@/lib/supabase/client";
 
 export default function RegisterPage() {
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const router = useRouter();
+    const supabase = createClient();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        // TODO: Implement Auth
-        setTimeout(() => setLoading(false), 2000);
+        setError(null);
+
+        const formData = new FormData(e.target as HTMLFormElement);
+        const username = formData.get("username") as string;
+        const email = formData.get("email") as string;
+        const password = formData.get("password") as string;
+
+        const { error: signUpError } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+                data: {
+                    username,
+                },
+            },
+        });
+
+        if (signUpError) {
+            setError(signUpError.message);
+            setLoading(false);
+        } else {
+            // Check if email confirmation is required?
+            // For now, assume it works or redirects to check email
+            // Or if auto-confirmed, redirect to dashboard
+            router.push("/login?message=Account created! Please sign in.");
+        }
     };
 
     return (
@@ -34,6 +63,11 @@ export default function RegisterPage() {
                     </div>
 
                     <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+                        {error && (
+                            <div className="bg-red-500/10 border border-red-500/20 rounded-md p-3 text-sm text-red-400">
+                                {error}
+                            </div>
+                        )}
                         <div className="space-y-4">
                             <div>
                                 <label htmlFor="username" className="block text-sm font-medium text-white/70 mb-1">
